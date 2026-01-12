@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chrome 404 Overlay</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            width: 400px;
+            min-height: 450px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            padding: 0;
+        }
+
+        .container {
+            padding: 24px;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+        }
+
+        .title-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .icon {
+            font-size: 28px;
+            animation: bounce 2s ease-in-out infinite;
+        }
+
+        @keyframes bounce {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-4px);
+            }
+        }
+
+        h1 {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .global-toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .menu-item {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 4px;
+            border-radius: 10px;
+            margin-bottom: 16px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 8px;
+            text-align: center;
+            cursor: pointer;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            opacity: 0.7;
+        }
+
+        .tab:hover {
+            opacity: 1;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .tab.active {
+            opacity: 1;
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+            font-weight: 600;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Toggle Switch */
+        .toggle-switch {
+            position: relative;
+            width: 44px;
+            height: 24px;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(255, 255, 255, 0.3);
+            transition: 0.3s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.3s;
+            border-radius: 50%;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+        }
+
+        input:checked+.slider {
+            background-color: #4ade80;
+        }
+
+        input:checked+.slider:before {
+            transform: translateX(20px);
+        }
+
+        /* Radio Options */
+        .radio-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .radio-option {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1px solid transparent;
+        }
+
+        .radio-option:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .radio-option.selected {
+            background: rgba(74, 222, 128, 0.15);
+            border-color: rgba(74, 222, 128, 0.4);
+        }
+
+        .radio-option input[type="radio"] {
+            margin-right: 12px;
+            accent-color: #4ade80;
+            width: 16px;
+            height: 16px;
+        }
+
+        /* Opacity Slider specific */
+        .opacity-control {
+            margin-bottom: 20px;
+            background: rgba(0, 0, 0, 0.1);
+            padding: 16px;
+            border-radius: 12px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            margin-top: 8px;
+            accent-color: #4ade80;
+            cursor: pointer;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 16px;
+            font-size: 11px;
+            opacity: 0.6;
+            margin-top: auto;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="title-group">
+                <div class="icon">🦖</div>
+                <h1>Chrome 404</h1>
+            </div>
+            <div class="global-toggle">
+                <span style="font-size: 13px; font-weight: 500;">Enable</span>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="globalToggle">
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+
+        <div class="menu-item">
+            <div class="tabs">
+                <div class="tab active" data-tab="overlay">Overlay</div>
+                <div class="tab" data-tab="opacity">Opacity</div>
+            </div>
+
+            <!-- Overlay Tab -->
+            <div class="tab-content active" id="overlay-content">
+                <div class="radio-group" id="overlayScopeGroup">
+                    <label class="radio-option">
+                        <input type="radio" name="overlayScope" value="tab">
+                        Enable on this tab
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="overlayScope" value="window">
+                        Enable on this window
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="overlayScope" value="disabled">
+                        Disabled
+                    </label>
+                </div>
+            </div>
+
+            <!-- Opacity Tab -->
+            <div class="tab-content" id="opacity-content">
+                <div class="opacity-control">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                        <span style="font-size: 13px;">Value</span>
+                        <span id="opacityValue" style="font-size: 13px; font-weight: 600;">100%</span>
+                    </div>
+                    <input type="range" id="opacitySlider" min="0" max="100" value="100">
+                </div>
+
+                <div class="radio-group" id="opacityScopeGroup">
+                    <label class="radio-option">
+                        <input type="radio" name="opacityScope" value="tab">
+                        Enable on this tab
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="opacityScope" value="window">
+                        Enable on this window
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="opacityScope" value="disabled">
+                        Disabled
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        v1.3.0
+    </div>
+
+    <script src="popup.js"></script>
+</body>
+
+</html>
