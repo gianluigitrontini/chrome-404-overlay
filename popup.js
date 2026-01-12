@@ -6,6 +6,10 @@ const opacitySlider = document.getElementById('opacitySlider');
 const opacityValue = document.getElementById('opacityValue');
 const overlayScopeGroup = document.getElementById('overlayScopeGroup');
 const opacityScopeGroup = document.getElementById('opacityScopeGroup');
+const customHtmlInput = document.getElementById('customHtmlInput');
+const saveHtmlBtn = document.getElementById('saveHtmlBtn');
+const resetHtmlBtn = document.getElementById('resetHtmlBtn');
+const htmlStatus = document.getElementById('htmlStatus');
 
 let currentTabId = null;
 let currentWindowId = null;
@@ -16,8 +20,9 @@ const DEFAULT_CONFIG = {
     globalEnabled: true,
     features: {
         overlay: {
-            scope: 'tab', // Default scope is 'tab' (whitelist)
-            targets: { tabs: [], windows: [] }
+            scope: 'tab',
+            targets: { tabs: [], windows: [] },
+            customHtml: '' // Custom HTML string
         },
         opacity: {
             scope: 'tab',
@@ -50,11 +55,9 @@ async function init() {
     if (!config.features) {
         Object.assign(config, DEFAULT_CONFIG);
     } else {
-        // Enforce valid scope (remove 'all' if present from old config)
         ['overlay', 'opacity'].forEach(feat => {
             if (config.features[feat] && config.features[feat].scope === 'all') {
-                config.features[feat].scope = 'tab'; // Migrate to tab (whitelist)
-                // We don't populate targets, so this effectively disables it, which is safer than enabling everywhere unexpectedly.
+                config.features[feat].scope = 'tab';
             }
         });
     }
@@ -75,6 +78,11 @@ function renderUI(config) {
     opacitySlider.value = config.features.opacity.value;
     opacityValue.textContent = `${config.features.opacity.value}%`;
 
+    // Custom HTML
+    if (config.features.overlay.customHtml) {
+        customHtmlInput.value = config.features.overlay.customHtml;
+    }
+
     // Visual selection styles
     updateRadioStyles();
 }
@@ -83,7 +91,6 @@ function setRadioGroupValue(name, feature, tabId, windowId) {
     const radios = document.getElementsByName(name);
     let matched = false;
 
-    // Logic: check if current context is enabled in the feature's lists
     for (const radio of radios) {
         radio.checked = false;
 
@@ -100,7 +107,6 @@ function setRadioGroupValue(name, feature, tabId, windowId) {
         }
     }
 
-    // Fallback: If no positive match, check "Disabled"
     if (!matched) {
         for (const radio of radios) {
             if (radio.value === 'disabled') {
@@ -119,6 +125,12 @@ function updateRadioStyles() {
             opt.classList.remove('selected');
         }
     });
+}
+
+function showStatus(msg) {
+    htmlStatus.textContent = msg;
+    htmlStatus.style.opacity = 1;
+    setTimeout(() => htmlStatus.style.opacity = 0, 2000);
 }
 
 function setupListeners(config) {
@@ -162,32 +174,39 @@ function setupListeners(config) {
         const val = parseInt(opacitySlider.value);
         opacityValue.textContent = `${val}%`;
         config.features.opacity.value = val;
-
-        // Immediate visual update to tabs
         notifyTabs(config);
-
-        // Debounced save
         if (debounceTimer) clearTimeout(debounceTimer);
         debounceTimer = setTimeout(() => {
             saveConfig(config);
         }, 500);
     });
+
+    // Custom HTML logic
+    saveHtmlBtn.addEventListener('click', () => {
+        config.features.overlay.customHtml = customHtmlInput.value;
+        console.log(config.features.overlay.customHtml);
+        saveConfig(config);
+        showStatus('Saved!');
+    });
+
+    resetHtmlBtn.addEventListener('click', () => {
+        config.features.overlay.customHtml = '';
+        customHtmlInput.value = '';
+        saveConfig(config);
+        showStatus('Reset to default!');
+    });
 }
 
 function updateFeatureScope(feature, newScope) {
-    // Ensure arrays exist
     if (!feature.targets.tabs) feature.targets.tabs = [];
     if (!feature.targets.windows) feature.targets.windows = [];
 
-    // Handling Disabled State
     if (newScope === 'disabled') {
-        // Remove current context from any active lists
         feature.targets.tabs = feature.targets.tabs.filter(id => id !== currentTabId);
         feature.targets.windows = feature.targets.windows.filter(id => id !== currentWindowId);
         return;
     }
 
-    // Enabling for specific scope
     if (newScope === 'tab') {
         if (!feature.targets.tabs.includes(currentTabId)) {
             feature.targets.tabs.push(currentTabId);
@@ -197,12 +216,6 @@ function updateFeatureScope(feature, newScope) {
             feature.targets.windows.push(currentWindowId);
         }
     }
-
-    // Note: we don't really use feature.scope as a global mode anymore, 
-    // effectively everything is just checking lists.
-    // However, keeping feature.scope updated can help with debugging or future features,
-    // though strictly speaking the "mode" is now purely implied by "is this ID in the list?".
-    // We'll update it to the last action for consistency.
     feature.scope = newScope;
 }
 

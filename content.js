@@ -18,15 +18,16 @@
     width: 100vw;
     height: 100vh;
     background: #202124;
-    color: #bdc1c6;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     z-index: 2147483647;
-    text-align: center;
-    padding-top: 15vh;
+    overflow: auto; /* Allow scrolling for large custom content */
   `;
+    // Note: removed text-align center and padding from container to allow full custom layouts
 
-    overlay.innerHTML = `
-    <section style="max-width: 600px; margin: 0 auto; text-align: left; padding: 0 20px;">
+    // REMOVED INITIAL APPEND: document.body.appendChild(overlay);
+
+    const DEFAULT_HTML = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #bdc1c6; text-align: center; padding-top: 15vh;">
+        <section style="max-width: 600px; margin: 0 auto; text-align: left; padding: 0 20px;">
     <div style="display: flex; align-items: center; gap: 1rem; font-size: 24px; margin-bottom: 16px;"><span style="font-size: 3rem;">🦖</span> This site can't be reached</div>
     <div style="font-size: 14px; line-height: 1.6;">
       <div style="margin-bottom: 12px; font-weight: 500;">${window.location.hostname}'s server IP address could not be found.</div>
@@ -40,9 +41,8 @@
       <div style="color: #9aa0a6; font-size: 12px;">ERR_NAME_NOT_RESOLVED</div>
     </div>
     </section>
-  `;
-
-    document.body.appendChild(overlay);
+    </div>
+    `;
 
     // Helpers
     const isFeatureActive = (featureName) => {
@@ -51,7 +51,6 @@
         const feature = config.features[featureName];
         if (!feature) return false;
 
-        // Check if explicitly enabled for this tab OR this window
         const inTabList = feature.targets.tabs && feature.targets.tabs.includes(myTabId);
         const inWindowList = feature.targets.windows && feature.targets.windows.includes(myWindowId);
 
@@ -67,11 +66,31 @@
         }
     };
 
-    const activeOverlay = () => {
-        // Overlay visibility is controlled by mouse events, but ENABLEMENT is checked here
-        // If disabled, force hide
-        if (!isFeatureActive('overlay')) {
-            overlay.style.display = "none";
+    const updateOverlayContent = () => {
+        const custom = config.features.overlay.customHtml;
+        if (custom && custom.trim().length > 0) {
+            overlay.innerHTML = custom;
+            overlay.style.background = '#ffffff';
+        } else {
+            overlay.innerHTML = DEFAULT_HTML;
+            overlay.style.background = '#202124';
+        }
+    };
+
+    const manageOverlayDOM = () => {
+        const active = isFeatureActive('overlay');
+        const inDOM = document.getElementById("__chrome404_overlay__");
+
+        if (active) {
+            if (!inDOM) {
+                document.body.appendChild(overlay);
+            }
+            // Ensure content is fresh
+            updateOverlayContent();
+        } else {
+            if (inDOM) {
+                overlay.remove();
+            }
         }
     };
 
@@ -90,7 +109,6 @@
     };
 
     const updateFaviconIndicator = () => {
-        // Show indicator if ANY feature is active for this tab
         const active = isFeatureActive('overlay') || isFeatureActive('opacity');
 
         if (!originalFavicon) {
@@ -126,9 +144,10 @@
     };
 
     const updateState = () => {
-        if (!config) return; // Not ready
+        if (!config) return;
+
         applyOpacity();
-        activeOverlay();
+        manageOverlayDOM(); // Decide if it should be in DOM
         updateFaviconIndicator();
 
         const active = isFeatureActive('overlay') || isFeatureActive('opacity');
@@ -148,28 +167,21 @@
 
     // Initialization
     const init = async () => {
-        // 1. Get Context
         try {
             const response = await chrome.runtime.sendMessage({ type: 'getTabId' });
             if (response) {
                 myTabId = response.id;
                 myWindowId = response.windowId;
             }
-        } catch (e) {
-            // Context fetch failed
-        }
+        } catch (e) { }
 
-        // 2. Get Config
         const data = await chrome.storage.sync.get('extensionConfig');
         config = data.extensionConfig;
-
-        // 3. Apply
         updateState();
     };
 
     init();
 
-    // Message Listener
     chrome.runtime.onMessage.addListener((msg) => {
         if (msg.type === 'configUpdate') {
             config = msg.config;
